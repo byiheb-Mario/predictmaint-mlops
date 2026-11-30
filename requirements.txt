@@ -1,0 +1,6 @@
+pandas==2.2.3
+ucimlrepo==0.0.7
+pandera==0.20.4
+pyyaml==6.0.2
+pytest==8.3.3
+ruff==0.7.4
