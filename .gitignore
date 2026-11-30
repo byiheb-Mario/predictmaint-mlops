@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Données (versionnées avec DVC)
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+
+# MLflow local
+mlruns/
