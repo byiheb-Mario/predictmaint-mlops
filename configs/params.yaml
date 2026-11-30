@@ -3,3 +3,11 @@ ingestion:
   max_retries: 3             # nombre de tentatives en cas d'échec réseau
   retry_delay_seconds: 5     # attente entre deux tentatives
   raw_output_path: data/raw/ai4i2020.csv
+
+preparation:
+  raw_input_path: data/raw/ai4i2020.csv
+  processed_dir: data/processed
+  target: Machine failure
+  val_size: 0.15                # part du jeu total pour la validation
+  test_size: 0.15               # part du jeu total pour le test
+  random_state: 42              # graine fixe = séparation reproductible
