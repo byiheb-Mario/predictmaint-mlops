@@ -1,0 +1,5 @@
+ingestion:
+  uci_dataset_id: 601        # AI4I 2020 Predictive Maintenance
+  max_retries: 3             # nombre de tentatives en cas d'échec réseau
+  retry_delay_seconds: 5     # attente entre deux tentatives
+  raw_output_path: data/raw/ai4i2020.csv
