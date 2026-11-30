@@ -1,0 +1,24 @@
+stages:
+  ingest:
+    cmd: python -m predictmaint.ingestion.extract
+    deps:
+      - src/predictmaint/ingestion/extract.py
+    params:
+      - configs/params.yaml:
+          - ingestion
+    outs:
+      - data/raw/ai4i2020.csv
+      - data/raw/ai4i2020.meta.json
+
+  prepare:
+    cmd: python -m predictmaint.preprocessing.prepare
+    deps:
+      - data/raw/ai4i2020.csv
+      - src/predictmaint/preprocessing
+    params:
+      - configs/params.yaml:
+          - preparation
+    outs:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv

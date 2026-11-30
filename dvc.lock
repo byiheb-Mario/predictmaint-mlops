@@ -1,0 +1,59 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m predictmaint.ingestion.extract
+    deps:
+    - path: src/predictmaint/ingestion/extract.py
+      hash: md5
+      md5: b06a776b6957990d89a45f049c11c3ee
+      size: 2605
+    params:
+      configs/params.yaml:
+        ingestion:
+          uci_dataset_id: 601
+          max_retries: 3
+          retry_delay_seconds: 5
+          raw_output_path: data/raw/ai4i2020.csv
+    outs:
+    - path: data/raw/ai4i2020.csv
+      hash: md5
+      md5: 1fdfac88fff4b734f7beebdb5f7ed029
+      size: 523890
+    - path: data/raw/ai4i2020.meta.json
+      hash: md5
+      md5: 90ee4abdb7bdfb31109196cbb5bdc7ea
+      size: 494
+  prepare:
+    cmd: python -m predictmaint.preprocessing.prepare
+    deps:
+    - path: data/raw/ai4i2020.csv
+      hash: md5
+      md5: 1fdfac88fff4b734f7beebdb5f7ed029
+      size: 523890
+    - path: src/predictmaint/preprocessing
+      hash: md5
+      md5: a29cd8ea4d4117837e9dc858dee49e09.dir
+      size: 12930
+      nfiles: 8
+    params:
+      configs/params.yaml:
+        preparation:
+          raw_input_path: data/raw/ai4i2020.csv
+          processed_dir: data/processed
+          target: Machine failure
+          val_size: 0.15
+          test_size: 0.15
+          random_state: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: a5904f0448eab9f056dc2673c9e912ed
+      size: 110842
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 5bcc4442eff1e8c740185a1433b164c2
+      size: 517548
+    - path: data/processed/val.csv
+      hash: md5
+      md5: d6c83d7a1afcee9dbb8bc9f8a81f90f9
+      size: 111512
