@@ -225,3 +225,4 @@ data/processed/*
 
 # MLflow local
 mlruns/
+mlflow.db

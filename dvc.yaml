@@ -22,3 +22,15 @@ stages:
       - data/processed/train.csv
       - data/processed/val.csv
       - data/processed/test.csv
+
+  train:
+    cmd: python -m predictmaint.training.train
+    deps:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv
+      - src/predictmaint/training
+      - src/predictmaint/evaluation
+    params:
+      - configs/params.yaml:
+          - training

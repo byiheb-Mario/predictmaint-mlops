@@ -11,3 +11,16 @@ preparation:
   val_size: 0.15                # part du jeu total pour la validation
   test_size: 0.15               # part du jeu total pour le test
   random_state: 42              # graine fixe = séparation reproductible
+
+training:
+  tracking_uri: http://127.0.0.1:5000
+  experiment_name: predictmaint
+  registered_model_name: predictmaint
+  train_path: data/processed/train.csv
+  val_path: data/processed/val.csv
+  test_path: data/processed/test.csv
+  target: machine_failure
+  cv_folds: 5                 # validation croisée stratifiée pour Optuna
+  n_trials: 30                # essais Optuna par modèle
+  f_beta: 2                   # F2 : le rappel compte deux fois plus que la précision
+  random_state: 42
