@@ -95,9 +95,8 @@ def register_and_promote(p: dict, run_id: str, model_type: str, threshold: float
     client.set_model_version_tag(name, mv.version, "model_type", model_type)
     client.set_model_version_tag(name, mv.version, "threshold", str(threshold))
 
-    new_score = average_precision_score(
-        y_test, mlflow.sklearn.load_model(f"models:/{name}/{mv.version}").predict_proba(X_test)[:, 1]
-    )
+    new_model = mlflow.sklearn.load_model(f"models:/{name}/{mv.version}")
+    new_score = average_precision_score(y_test, new_model.predict_proba(X_test)[:, 1])
     try:
         champion = client.get_model_version_by_alias(name, "champion")
         champ_model = mlflow.sklearn.load_model(f"models:/{name}@champion")
@@ -137,7 +136,8 @@ def main() -> None:
     run_id, model, threshold, _ = results[best]
 
     X_test, y_test = data["test"]
-    test_metrics = compute_metrics(y_test, model.predict_proba(X_test)[:, 1], threshold, p["f_beta"])
+    proba_test = model.predict_proba(X_test)[:, 1]
+    test_metrics = compute_metrics(y_test, proba_test, threshold, p["f_beta"])
     with mlflow.start_run(run_id=run_id):
         mlflow.log_metrics({f"test_{k}": v for k, v in test_metrics.items()})
         mlflow.set_tag("selected", "true")
