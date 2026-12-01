@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  IMAGE: ghcr.io/byiheb-mario/predictmaint-api
+
 jobs:
   qualite-et-tests:
     name: Qualité du code et tests
@@ -39,3 +42,40 @@ jobs:
         with:
           name: rapport-couverture
           path: coverage.xml
+
+  image-docker:
+    name: Image Docker
+    needs: qualite-et-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Construire l'image
+        run: docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+
+      - name: Test de fumée (démarrage sans MLflow)
+        run: |
+          docker run -d --name api-test -p 8000:8000 \
+            -e MLFLOW_HTTP_REQUEST_MAX_RETRIES=0 \
+            $IMAGE:${{ github.sha }}
+          for i in $(seq 1 30); do
+            if curl -fs http://127.0.0.1:8000/docs > /dev/null; then
+              echo "API démarrée"; break
+            fi
+            sleep 2
+          done
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/health)
+          echo "Code /health sans modèle : $code"
+          docker logs api-test
+          test "$code" = "503"
+
+      - name: Publier l'image sur GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
