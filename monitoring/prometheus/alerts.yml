@@ -1,0 +1,70 @@
+groups:
+  - name: predictmaint-technique
+    rules:
+      - alert: ApiIndisponible
+        expr: up{job="predictmaint-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "L'API de prédiction ne répond plus"
+
+      - alert: AucunModeleCharge
+        expr: absent(predictmaint_model_info) and on() up{job="predictmaint-api"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "L'API tourne mais ne sert aucun modèle"
+
+      - alert: TauxErreurs5xxEleve
+        expr: >
+          (sum(rate(predictmaint_http_requests_total{status=~"5.."}[5m])) or vector(0))
+          / clamp_min(sum(rate(predictmaint_http_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plus de 5 % d'erreurs serveur sur 5 minutes"
+
+      - alert: LatenceP95Elevee
+        expr: >
+          histogram_quantile(0.95, sum by (le)
+          (rate(predictmaint_http_request_duration_seconds_bucket{path="/predict"}[5m]))) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latence p95 de /predict au-dessus de 200 ms"
+
+  - name: predictmaint-modele
+    rules:
+      - alert: TauxAlerteAnormal
+        expr: >
+          sum(rate(predictmaint_predictions_total{failure_predicted="true"}[5m]))
+          / clamp_min(sum(rate(predictmaint_predictions_total[5m])), 1e-9) > 0.10
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Plus de 10 % des prédictions sont en alerte (référence : ~4 %)"
+
+      - alert: DeriveCouple
+        expr: >
+          abs(rate(predictmaint_input_torque_nm_sum[5m])
+          / rate(predictmaint_input_torque_nm_count[5m]) - 40) > 5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Couple moyen éloigné de plus de 5 Nm de la référence (40 Nm)"
+
+      - alert: DeriveTemperatureAir
+        expr: >
+          abs(rate(predictmaint_input_air_temp_k_sum[5m])
+          / rate(predictmaint_input_air_temp_k_count[5m]) - 300) > 2.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Température de l'air moyenne éloignée de plus de 2,5 K de la référence (300 K)"

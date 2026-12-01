@@ -113,3 +113,14 @@ def test_rechargement_rate_conserve_l_ancien_modele():
     with TestClient(create_app(chargeur)) as c:
         assert c.post("/admin/reload").status_code == 502
         assert c.get("/model").json()["version"] == "1"
+
+
+
+def test_metriques_prometheus_exposees(client):
+    client.post("/predict", json=MESURE)
+    texte = client.get("/metrics").text
+    assert 'predictmaint_predictions_total{failure_predicted="true",model_version="7"}' in texte
+    assert "predictmaint_failure_probability_bucket" in texte
+    assert 'predictmaint_http_requests_total{method="POST",path="/predict",status="200"}' in texte
+    info = 'predictmaint_model_info{model_name="predictmaint",model_type="faux",model_version="7"}'
+    assert f"{info} 1.0" in texte
