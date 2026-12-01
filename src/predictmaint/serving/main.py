@@ -7,9 +7,11 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Callable
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from predictmaint.logging_config import request_id_var, setup_logging
+from predictmaint.serving import metrics
 from predictmaint.serving.model_loader import LoadedModel
 from predictmaint.serving.schemas import MachineReading, ModelInfo, Prediction
 
@@ -28,16 +30,20 @@ def load_model_from_env() -> LoadedModel:
 def create_app(loader: Callable[[], LoadedModel] = load_model_from_env) -> FastAPI:
     """Construit l'application ; `loader` est remplaçable dans les tests."""
 
+    def install_model(app: FastAPI, model: LoadedModel) -> None:
+        app.state.model = model
+        metrics.set_model_info(model.name, model.version, model.model_type)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         setup_logging(os.getenv("LOG_LEVEL", "INFO"))
         logger.info("Démarrage de l'API", extra={"event": "service_start"})
+        app.state.model = None
         try:
-            app.state.model = loader()
+            install_model(app, loader())
         except Exception:
             logger.exception("Chargement du modèle impossible au démarrage",
                              extra={"event": "model_load_error"})
-            app.state.model = None
         yield
         logger.info("Arrêt de l'API", extra={"event": "service_stop"})
 
@@ -53,16 +59,11 @@ def create_app(loader: Callable[[], LoadedModel] = load_model_from_env) -> FastA
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
         token = request_id_var.set(request_id)
         start = time.perf_counter()
+        status = 500
         try:
             response = await call_next(request)
+            status = response.status_code
             response.headers["X-Request-ID"] = request_id
-            logger.info("Requête traitée", extra={
-                "event": "http_request",
-                "method": request.method,
-                "path": request.url.path,
-                "status_code": response.status_code,
-                "latency_ms": round((time.perf_counter() - start) * 1000, 2),
-            })
             return response
         except Exception:
             logger.exception("Erreur non gérée", extra={
@@ -70,6 +71,16 @@ def create_app(loader: Callable[[], LoadedModel] = load_model_from_env) -> FastA
             })
             raise
         finally:
+            duration = time.perf_counter() - start
+            route = request.scope.get("route")
+            path = route.path if route else "non_routee"
+            if path != "/metrics":
+                metrics.HTTP_REQUESTS.labels(request.method, path, str(status)).inc()
+                metrics.HTTP_LATENCY.labels(request.method, path).observe(duration)
+                logger.info("Requête traitée", extra={
+                    "event": "http_request", "method": request.method, "path": path,
+                    "status_code": status, "latency_ms": round(duration * 1000, 2),
+                })
             request_id_var.reset(token)
 
     def current_model(request: Request) -> LoadedModel:
@@ -83,6 +94,10 @@ def create_app(loader: Callable[[], LoadedModel] = load_model_from_env) -> FastA
         current_model(request)
         return {"status": "ok"}
 
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics() -> Response:
+        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
     @app.get("/model", response_model=ModelInfo)
     def model_info(request: Request) -> ModelInfo:
         return current_model(request).info()
@@ -90,6 +105,7 @@ def create_app(loader: Callable[[], LoadedModel] = load_model_from_env) -> FastA
     @app.post("/predict", response_model=Prediction)
     def predict(reading: MachineReading, request: Request) -> Prediction:
         prediction = current_model(request).predict(reading)
+        metrics.record_prediction(reading, prediction)
         logger.info("Prédiction effectuée", extra={
             "event": "prediction",
             **reading.model_dump(),
@@ -106,8 +122,10 @@ def create_app(loader: Callable[[], LoadedModel] = load_model_from_env) -> FastA
         except Exception as exc:
             logger.exception("Rechargement impossible : le modèle actuel est conservé",
                              extra={"event": "model_reload_error"})
-            raise HTTPException(status_code=502, detail=f"Rechargement impossible : {exc}") from exc
-        request.app.state.model = new_model
+            raise HTTPException(
+                status_code=502, detail=f"Rechargement impossible : {exc}"
+            ) from exc
+        install_model(request.app, new_model)
         logger.info("Modèle rechargé", extra={
             "event": "model_reloaded", "model_version": new_model.version,
         })
