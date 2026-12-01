@@ -7,6 +7,7 @@ import pandas as pd
 import yaml
 from sklearn.model_selection import train_test_split
 
+from predictmaint.logging_config import setup_logging
 from predictmaint.preprocessing.features import build_features
 from predictmaint.preprocessing.schema import validate_raw
 
@@ -57,10 +58,7 @@ def prepare(params: dict) -> dict:
 
 
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    )
+    setup_logging()
     prepare(load_params())
 
 

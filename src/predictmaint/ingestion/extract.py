@@ -11,6 +11,8 @@ import pandas as pd
 import yaml
 from ucimlrepo import fetch_ucirepo
 
+from predictmaint.logging_config import setup_logging
+
 logger = logging.getLogger("predictmaint.ingestion")
 
 
@@ -58,10 +60,7 @@ def save_raw(df: pd.DataFrame, output_path: str) -> dict:
 
 
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    )
+    setup_logging()
     params = load_params()
     df = fetch_dataset(
         params["uci_dataset_id"],

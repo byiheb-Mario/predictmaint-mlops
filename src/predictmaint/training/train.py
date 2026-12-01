@@ -15,6 +15,7 @@ from sklearn.metrics import average_precision_score
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 from predictmaint.evaluation.metrics import choose_threshold, compute_metrics
+from predictmaint.logging_config import setup_logging
 from predictmaint.training.models import MODEL_NAMES, build_model, suggest_params
 
 logger = logging.getLogger("predictmaint.training")
@@ -115,10 +116,7 @@ def register_and_promote(p: dict, run_id: str, model_type: str, threshold: float
 
 
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    )
+    setup_logging()
     optuna.logging.set_verbosity(optuna.logging.WARNING)
 
     p = load_params()
