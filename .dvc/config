@@ -1,4 +1,5 @@
 [core]
-    remote = local
-['remote "local"']
-    url = C:\dvc-storage
+    remote = minio
+['remote "minio"']
+    url = s3://dvc
+    endpointurl = http://127.0.0.1:9010
