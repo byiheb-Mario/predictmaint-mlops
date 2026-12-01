@@ -1,0 +1,14 @@
+.venv/
+.git/
+.github/
+.dvc/
+.pytest_cache/
+.ruff_cache/
+data/
+mlruns/
+mlflow.db
+notebooks/
+tests/
+docker/
+.env
+**/__pycache__/

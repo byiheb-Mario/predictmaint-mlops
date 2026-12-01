@@ -16,3 +16,6 @@ sqlalchemy==2.0.36
 aiobotocore[boto3]==3.10.0
 boto3>=1.43.115,<1.43.118
 pytest-cov==6.0.0
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+httpx==0.28.1

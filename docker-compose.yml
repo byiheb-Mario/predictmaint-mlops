@@ -60,6 +60,26 @@ services:
       --serve-artifacts
     ports:
       - "5000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    image: predictmaint-api
+    restart: unless-stopped
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_NAME: predictmaint
+      MODEL_ALIAS: champion
+      LOG_LEVEL: INFO
+    ports:
+      - "8000:8000"
 
 volumes:
   postgres-data:
