@@ -1,0 +1,43 @@
+{
+  "n_reference": 7000,
+  "n_current": 1000,
+  "drifted_columns": [
+    "air_temp_k",
+    "process_temp_k"
+  ],
+  "drift_share": 0.333,
+  "alert": true,
+  "columns": {
+    "air_temp_k": {
+      "test": "ks",
+      "p_value": 1.374e-321,
+      "drift": true
+    },
+    "process_temp_k": {
+      "test": "ks",
+      "p_value": 1.93e-322,
+      "drift": true
+    },
+    "rotational_speed_rpm": {
+      "test": "ks",
+      "p_value": 0.9466029562304914,
+      "drift": false
+    },
+    "torque_nm": {
+      "test": "ks",
+      "p_value": 0.8960418943265479,
+      "drift": false
+    },
+    "tool_wear_min": {
+      "test": "ks",
+      "p_value": 0.44728215586189707,
+      "drift": false
+    },
+    "type": {
+      "test": "chisquare",
+      "p_value": 0.6312593419207566,
+      "drift": false
+    }
+  },
+  "scenario": "ete"
+}

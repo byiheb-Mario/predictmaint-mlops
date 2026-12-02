@@ -115,7 +115,41 @@ def register_and_promote(p: dict, run_id: str, model_type: str, threshold: float
                     mv.version, new_score, champ_score)
 
 
+def run_training(p: dict, tags: dict) -> None:
+    """Entraîne et compare les candidats, puis enregistre et promeut le meilleur."""
+    mlflow.set_tracking_uri(p["tracking_uri"])
+    mlflow.set_experiment(p["experiment_name"])
+
+    data = {s: load_split(p[f"{s}_path"], p["target"]) for s in ("train", "val", "test")}
+    y_train = data["train"][1]
+    pos_weight = (y_train == 0).sum() / (y_train == 1).sum()
+
+    results = {name: train_candidate(name, data, p, pos_weight, tags) for name in MODEL_NAMES}
+
+    best = max(results, key=lambda n: results[n][3]["pr_auc"])
+    run_id, model, threshold, _ = results[best]
+
+    X_test, y_test = data["test"]
+    proba_test = model.predict_proba(X_test)[:, 1]
+    test_metrics = compute_metrics(y_test, proba_test, threshold, p["f_beta"])
+    with mlflow.start_run(run_id=run_id):
+        mlflow.log_metrics({f"test_{k}": v for k, v in test_metrics.items()})
+        mlflow.set_tag("selected", "true")
+
+    logger.info("Modèle retenu : %s | test : PR-AUC = %.4f, rappel = %.3f, précision = %.3f",
+                best, test_metrics["pr_auc"], test_metrics["recall"], test_metrics["precision"])
+
+    register_and_promote(p, run_id, best, threshold, X_test, y_test)
+
+
 def main() -> None:
+    setup_logging()
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    run_training(load_params(), data_version_tags())
+
+
+if __name__ == "__main__":
+    main()
     setup_logging()
     optuna.logging.set_verbosity(optuna.logging.WARNING)
 
@@ -146,5 +180,3 @@ def main() -> None:
     register_and_promote(p, run_id, best, threshold, X_test, y_test)
 
 
-if __name__ == "__main__":
-    main()

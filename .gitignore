@@ -226,3 +226,9 @@ data/processed/*
 # MLflow local
 mlruns/
 mlflow.db
+
+# Rapports HTML de dérive (régénérables, ~4 Mo chacun)
+reports/drift/*.html
+
+# Données de réentraînement (régénérables)
+data/retrain/
