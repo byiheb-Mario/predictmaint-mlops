@@ -17,3 +17,9 @@ extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B"]
+
+[tool.coverage.report]
+exclude_also = [
+    "def main\\(",
+    "if __name__ == .__main__.:",
+]

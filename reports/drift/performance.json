@@ -1,0 +1,59 @@
+[
+  {
+    "scenario": "normal",
+    "data_drift_alert": false,
+    "drifted_columns": [],
+    "failure_rate": 0.034,
+    "alert_rate": 0.04,
+    "recall": 0.902,
+    "precision": 0.767,
+    "pr_auc": 0.943
+  },
+  {
+    "scenario": "ete",
+    "data_drift_alert": true,
+    "drifted_columns": [
+      "air_temp_k",
+      "process_temp_k"
+    ],
+    "failure_rate": 0.034,
+    "alert_rate": 0.0353,
+    "recall": 0.882,
+    "precision": 0.849,
+    "pr_auc": 0.914
+  },
+  {
+    "scenario": "gamme",
+    "data_drift_alert": false,
+    "drifted_columns": [
+      "type"
+    ],
+    "failure_rate": 0.034,
+    "alert_rate": 0.0373,
+    "recall": 0.863,
+    "precision": 0.786,
+    "pr_auc": 0.927
+  },
+  {
+    "scenario": "capteur",
+    "data_drift_alert": true,
+    "drifted_columns": [
+      "torque_nm"
+    ],
+    "failure_rate": 0.034,
+    "alert_rate": 0.1527,
+    "recall": 0.824,
+    "precision": 0.183,
+    "pr_auc": 0.484
+  },
+  {
+    "scenario": "usure",
+    "data_drift_alert": false,
+    "drifted_columns": [],
+    "failure_rate": 0.0793,
+    "alert_rate": 0.04,
+    "recall": 0.387,
+    "precision": 0.767,
+    "pr_auc": 0.503
+  }
+]
